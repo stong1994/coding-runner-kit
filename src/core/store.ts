@@ -12,6 +12,7 @@ import type {
   CreateCodingTaskInput,
 } from './types';
 import { defaultBuilderCommands, defaultReviewerCommands } from './repo-commands';
+import { announceEvent } from './event-announcer';
 
 const projectRoot = process.cwd();
 const dataRoot = path.join(projectRoot, '.coding-runner-data');
@@ -87,6 +88,7 @@ export function createTask(input: CreateCodingTaskInput): CodingTaskRecord {
     workspacePath,
     builderCommands: input.builderCommands ?? defaultBuilderCommands(workspacePath),
     reviewerCommands: input.reviewerCommands ?? defaultReviewerCommands(workspacePath),
+    delivery: input.delivery,
     status: 'created',
     plannerModel: input.plannerModel,
     builderModel: input.builderModel,
@@ -101,8 +103,10 @@ export function createTask(input: CreateCodingTaskInput): CodingTaskRecord {
     createdAt: timestamp,
     updatedAt: timestamp,
   };
-  record.events.push(event(record, 'task_created', 'system', 'Coding task created'));
+  const createdEvent = event(record, 'task_created', 'system', 'Coding task created');
+  record.events.push(createdEvent);
   saveTask(record);
+  announceEvent(record, createdEvent);
   return record;
 }
 
@@ -135,8 +139,10 @@ export function updateTaskStatus(
   record.status = status;
   record.progress = message;
   record.updatedAt = nowIso();
-  record.events.push(event(record, mapStatusToEvent(status), actor, message, artifactRefs));
+  const statusEvent = event(record, mapStatusToEvent(status), actor, message, artifactRefs);
+  record.events.push(statusEvent);
   saveTask(record);
+  announceEvent(record, statusEvent);
   return record;
 }
 
@@ -172,9 +178,11 @@ export function addEvent(
   payload?: Record<string, unknown>,
 ): CodingTaskRecord {
   const record = readTask(taskId);
-  record.events.push(event(record, type, actor, message, artifactRefs, payload));
+  const newEvent = event(record, type, actor, message, artifactRefs, payload);
+  record.events.push(newEvent);
   record.updatedAt = nowIso();
   saveTask(record);
+  announceEvent(record, newEvent);
   return record;
 }
 

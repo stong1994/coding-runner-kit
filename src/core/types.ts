@@ -67,6 +67,22 @@ export interface CodingTaskStep {
   status: CodingStepStatus;
 }
 
+export interface CodingDeliveryContext {
+  channel?: string;
+  target?: string;
+  threadId?: string;
+}
+
+export interface StructuredCommand {
+  kind: 'exec' | 'write-file';
+  command?: string;
+  argv?: string[];
+  filePath?: string;
+  content?: string;
+}
+
+export type CodingCommand = string | StructuredCommand;
+
 export interface CodingTaskEvent {
   id: string;
   type: CodingEventType;
@@ -93,8 +109,9 @@ export interface CodingTaskRecord {
   title: string;
   request: string;
   workspacePath: string;
-  builderCommands: string[];
-  reviewerCommands: string[];
+  builderCommands: CodingCommand[];
+  reviewerCommands: CodingCommand[];
+  delivery?: CodingDeliveryContext;
   status: CodingTaskStatus;
   plannerModel?: string;
   builderModel?: string;
@@ -114,8 +131,9 @@ export interface CreateCodingTaskInput {
   title: string;
   request: string;
   workspacePath?: string;
-  builderCommands?: string[];
-  reviewerCommands?: string[];
+  builderCommands?: CodingCommand[];
+  reviewerCommands?: CodingCommand[];
+  delivery?: CodingDeliveryContext;
   plannerModel?: string;
   builderModel?: string;
   reviewerModel?: string;
