@@ -18,9 +18,21 @@ export type CodingEventType =
   | 'plan_ready'
   | 'implementation_started'
   | 'implementation_ready'
+  | 'implementation_question'
+  | 'implementation_blocked'
+  | 'implementation_scope_conflict'
+  | 'planner_step_review_started'
+  | 'planner_step_approved'
+  | 'planner_step_rejected'
+  | 'planner_reassigned_work'
   | 'review_started'
+  | 'review_concern'
   | 'review_changes_requested'
+  | 'review_contract_conflict'
   | 'review_approved'
+  | 'planner_revised_contract'
+  | 'planner_confirmed_completion'
+  | 'human_escalation_required'
   | 'task_completed'
   | 'task_blocked'
   | 'task_failed';
@@ -30,6 +42,8 @@ export type CodingArtifactKind =
   | 'architecture-doc'
   | 'acceptance-criteria'
   | 'risk-notes'
+  | 'step-plan'
+  | 'step-review'
   | 'implementation-summary'
   | 'changed-files'
   | 'execution-evidence'
@@ -38,10 +52,20 @@ export type CodingArtifactKind =
   | 'rework-instructions'
   | 'failed-criteria'
   | 'approval-summary'
+  | 'planner-decision'
   | 'final-summary'
   | 'command-output';
 
 export type CodingActor = 'planner' | 'builder' | 'reviewer' | 'system';
+export type CodingStepStatus = 'pending' | 'in_progress' | 'needs_rework' | 'approved';
+
+export interface CodingTaskStep {
+  id: string;
+  title: string;
+  goal: string;
+  acceptance: string[];
+  status: CodingStepStatus;
+}
 
 export interface CodingTaskEvent {
   id: string;
@@ -78,6 +102,8 @@ export interface CodingTaskRecord {
   progress: string;
   reviewRounds: number;
   reworkRounds: number;
+  currentStepIndex: number;
+  steps: CodingTaskStep[];
   artifacts: CodingTaskArtifact[];
   events: CodingTaskEvent[];
   createdAt: string;

@@ -8,6 +8,7 @@ import type {
   CodingTaskEvent,
   CodingTaskRecord,
   CodingTaskStatus,
+  CodingTaskStep,
   CreateCodingTaskInput,
 } from './types';
 import { defaultBuilderCommands, defaultReviewerCommands } from './repo-commands';
@@ -93,6 +94,8 @@ export function createTask(input: CreateCodingTaskInput): CodingTaskRecord {
     progress: 'Task created',
     reviewRounds: 0,
     reworkRounds: 0,
+    currentStepIndex: 0,
+    steps: [],
     artifacts: [],
     events: [],
     createdAt: timestamp,
@@ -186,6 +189,27 @@ export function incrementReviewRounds(taskId: string): CodingTaskRecord {
 export function incrementReworkRounds(taskId: string): CodingTaskRecord {
   const record = readTask(taskId);
   record.reworkRounds += 1;
+  record.updatedAt = nowIso();
+  saveTask(record);
+  return record;
+}
+
+export function markCurrentStep(taskId: string, status: CodingTaskStep['status']): CodingTaskRecord {
+  const record = readTask(taskId);
+  const step = record.steps[record.currentStepIndex];
+  if (step) {
+    step.status = status;
+    record.updatedAt = nowIso();
+    saveTask(record);
+  }
+  return record;
+}
+
+export function advanceStep(taskId: string): CodingTaskRecord {
+  const record = readTask(taskId);
+  if (record.currentStepIndex < record.steps.length - 1) {
+    record.currentStepIndex += 1;
+  }
   record.updatedAt = nowIso();
   saveTask(record);
   return record;

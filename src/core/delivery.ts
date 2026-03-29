@@ -8,6 +8,7 @@ export function buildDeliveredTaskSummary(taskId: string): string {
   };
 
   const allByLabel = (label: string): string[] => task.artifacts.filter((item) => item.label === label).map((item) => item.value);
+  const allByKind = (kind: string): string[] => task.artifacts.filter((item) => item.kind === kind).map((item) => item.value);
 
   const planDoc = latestByLabel('plan-doc');
   const architectureDoc = latestByLabel('architecture-doc');
@@ -17,23 +18,21 @@ export function buildDeliveredTaskSummary(taskId: string): string {
   const builderEvidence = latestByLabel('builder-command-output');
   const reviewerEvidence = latestByLabel('reviewer-command-output');
   const reviewReport = latestByLabel('review-report');
-  const failedCriteria = latestByLabel('failed-criteria');
-  const reworkInstructions = latestByLabel('rework-instructions');
   const approvalSummary = latestByLabel('approval-summary');
+  const plannerDecision = latestByLabel('planner-decision');
   const finalSummary = latestByLabel('final-summary');
 
+  const stepReviews = allByKind('step-review');
   const reviewHistory = allByLabel('review-report');
-  const showOnlyApprovedConclusion = task.status === 'completed' || task.status === 'approved';
 
-  const openRisks = showOnlyApprovedConclusion
-    ? '当前仍属于 bridge MVP：builder/reviewer 虽然已有真实命令执行与证据回写，但还不是完整的业务代码生成与深度验证链。'
-    : '当前任务尚未完成闭环，仍需继续返工或人工介入。';
+  const stepProgress = task.steps.map((step) => `- ${step.id} | ${step.title} | 状态: ${step.status}`).join('\n');
 
   return [
     `**Coding Runner 完整交付**`,
     `- 任务: ${task.id}`,
     `- 标题: ${task.title}`,
     `- 状态: ${task.status}`,
+    `- 当前阶段索引: ${task.currentStepIndex + 1}/${task.steps.length}`,
     '',
     `**Summary**`,
     finalSummary ? `- ${flatten(finalSummary)}` : `- 当前任务状态：${task.status}`,
@@ -42,6 +41,9 @@ export function buildDeliveredTaskSummary(taskId: string): string {
     `- Planner: ${task.plannerModel ?? '未设置'}`,
     `- Builder: ${task.builderModel ?? '未设置'}`,
     `- Reviewer: ${task.reviewerModel ?? '未设置'}`,
+    '',
+    `**Step Progress**`,
+    stepProgress,
     '',
     `**Plan Contract**`,
     planDoc ? `- 开发计划: ${flatten(planDoc)}` : '- 开发计划: 暂无',
@@ -53,23 +55,25 @@ export function buildDeliveredTaskSummary(taskId: string): string {
     changedFiles ? `- 改动文件: ${flatten(changedFiles)}` : '- 改动文件: 暂无',
     builderEvidence ? `- 执行证据: ${flatten(builderEvidence)}` : '- 执行证据: 暂无',
     '',
+    `**Planner Gate Decisions**`,
+    stepReviews.length ? stepReviews.map((item) => `- ${flatten(item)}`).join('\n') : '- 暂无阶段审核记录',
+    plannerDecision ? `- 最终决策: ${flatten(plannerDecision)}` : undefined,
+    '',
     `**Validation Result**`,
     reviewReport ? `- 审查结论: ${flatten(reviewReport)}` : '- 审查结论: 暂无',
     reviewerEvidence ? `- 验证证据: ${flatten(reviewerEvidence)}` : '- 验证证据: 暂无',
     approvalSummary ? `- 批准摘要: ${flatten(approvalSummary)}` : undefined,
-    !showOnlyApprovedConclusion && failedCriteria ? `- 失败标准: ${flatten(failedCriteria)}` : undefined,
-    !showOnlyApprovedConclusion && reworkInstructions ? `- 返工要求: ${flatten(reworkInstructions)}` : undefined,
     '',
     reviewHistory.length > 1 ? `**Review History**` : undefined,
     reviewHistory.length > 1 ? `- 共经历 ${reviewHistory.length} 轮 reviewer 结论，当前主结论展示的是最后一轮有效结果。` : undefined,
     '',
     `**Open Risks**`,
-    `- ${openRisks}`,
+    `- 当前仍属于 phase-gated bridge MVP：已经具备阶段 gate 和最终终验，但 builder/reviewer 仍未进入完整业务代码实现与深度验证。`,
     '',
     `**Final Decision**`,
-    showOnlyApprovedConclusion
-      ? '- 结论：当前任务已完成 bridge MVP 定义下的完整实现交付闭环。'
-      : '- 结论：当前任务尚未完成完整实现交付闭环。',
+    task.status === 'completed'
+      ? '- 结论：当前任务已完成 phase-gated bridge MVP 定义下的完整实现交付闭环。'
+      : '- 结论：当前任务尚未完成 phase-gated bridge MVP 定义下的完整实现交付闭环。',
   ]
     .filter((value) => value !== undefined && value !== '')
     .join('\n');
